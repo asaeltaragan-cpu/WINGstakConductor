@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import type { Session, Settings, ShellKind } from '@shared/types'
 import { windowsToWsl } from '@shared/paths'
+import { sessionEnv } from '@shared/env'
 import { getApiKey, getSettings, loadSessions, saveSessions } from './settings'
 import { killTree, track, untrack } from './processTree'
 
@@ -117,7 +118,7 @@ export class SessionManager extends EventEmitter<SessionEvents> {
     const settings = getSettings()
     const { file, args } = shellCommand(settings.defaultShell, s.worktreePath, settings)
     const env: Record<string, string> = {
-      ...(process.env as Record<string, string>),
+      ...sessionEnv(process.env),
       CONDUCTOR_SESSION_ID: s.id,
       CONDUCTOR_WORKTREE: s.worktreePath,
       FORCE_COLOR: '1',
