@@ -12,8 +12,6 @@ permissions:
 jobs:
   test:
     runs-on: windows-latest # the app is Windows-native (ConPTY, taskkill)
-    env:
-      ELECTRON_SKIP_BINARY_DOWNLOAD: '1' # typecheck, tests and build don't run Electron
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

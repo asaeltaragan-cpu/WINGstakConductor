@@ -17,7 +17,7 @@ npm run dist         # NSIS installer in dist\
 
 Requirements: Node 20+, git, and Claude Code (`claude`) on PATH. The GitHub CLI (`gh auth login`) is optional; `/ship` uses it for PR status and merging. `node-pty` 1.1 ships N-API prebuilds for win32-x64 and arm64, so you don't need Visual Studio.
 
-npm 11 blocks install scripts by default. `package.json` already allows the two that matter in `allowScripts`. If Electron still fails to start with "Electron failed to install correctly", run `node node_modules/electron/install.js`.
+npm 11 blocks dependency install scripts by default; `package.json` allows the two that matter in `allowScripts`. `npm install` also downloads the Electron binary (the `postinstall` script). If `npm run dev` fails with "Error: Electron uninstall", the download didn't finish: run `node node_modules/electron/install.js`.
 
 ## What it does
 
