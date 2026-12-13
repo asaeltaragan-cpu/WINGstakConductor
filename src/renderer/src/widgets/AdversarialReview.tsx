@@ -12,8 +12,10 @@ export function AdversarialReview({ session }: { session: Session }) {
   const run = () => void sendPrompt(session.id, reviewPrompt(session.baseBranch), 'Adversarial review started')
 
   const setDecision = (f: ReviewFinding, decision: ReviewFinding['decision']) => {
-    if (!review) return
-    const next: ReviewArtifact = { ...review, findings: review.findings.map((x) => (x.id === f.id ? { ...x, decision } : x)) }
+    // Read the latest state, not this render's `review`: two quick clicks must both stick.
+    const current = useStore.getState().artifacts[session.id]?.review
+    if (!current) return
+    const next: ReviewArtifact = { ...current, findings: current.findings.map((x) => (x.id === f.id ? { ...x, decision } : x)) }
     // Optimistic update; the file write echoes back through the artifact watcher.
     useStore.setState((s) => ({ artifacts: { ...s.artifacts, [session.id]: { ...(s.artifacts[session.id] ?? { qaScreenshots: [] }), review: next } } }))
     void attempt(() => window.api.artifacts.write(session.id, 'review', next))
@@ -82,7 +84,7 @@ export function AdversarialReview({ session }: { session: Session }) {
             ))}
           </div>
 
-          <div className="sticky bottom-0 mt-4 flex items-center gap-2 border-t border-ink-800 bg-ink-900 pt-3">
+          <div className="sticky -bottom-4 -mx-4 mt-4 flex items-center gap-2 border-t border-ink-800 bg-ink-900 px-4 pb-4 pt-3">
             <span className="flex-1 text-[11.5px] text-ink-400">
               {counts.decided}/{counts.total} decided
             </span>

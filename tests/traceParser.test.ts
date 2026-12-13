@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyLogLine, isTurnEnd, parseTranscriptLine, stripAnsi } from '../src/shared/traceParser.ts'
+import { classifyLogLine, parseTranscriptLine, stripAnsi, turnEndId } from '../src/shared/traceParser.ts'
 
 let n = 0
 const seq = () => `t${++n}`
@@ -71,10 +71,19 @@ test('long bodies are clipped', () => {
   assert.match(evs[0].body, /more chars/)
 })
 
-test('isTurnEnd', () => {
-  assert.ok(isTurnEnd(JSON.stringify({ type: 'assistant', message: { stop_reason: 'end_turn', content: [] } })))
-  assert.ok(!isTurnEnd(JSON.stringify({ type: 'assistant', message: { stop_reason: 'tool_use', content: [] } })))
-  assert.ok(!isTurnEnd('nope'))
+test('turnEndId', () => {
+  assert.equal(turnEndId(JSON.stringify({ type: 'assistant', message: { id: 'msg_1', stop_reason: 'end_turn', content: [] } })), 'msg_1')
+  assert.equal(turnEndId(JSON.stringify({ type: 'assistant', message: { stop_reason: 'tool_use', content: [] } })), null)
+  assert.equal(turnEndId('nope'), null)
+})
+
+test('thinking block without recorded text still marks a thought', () => {
+  const evs = parseTranscriptLine(
+    JSON.stringify({ type: 'assistant', message: { id: 'm', stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '', signature: 'sig' }] } }),
+    's',
+    seq
+  )
+  assert.deepEqual(evs.map((e) => [e.kind, e.title, e.body]), [['thinking', 'Thought (content not recorded)', '']])
 })
 
 test('stripAnsi and classifyLogLine', () => {

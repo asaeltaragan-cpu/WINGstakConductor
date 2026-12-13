@@ -16,17 +16,32 @@ const TABS: { id: WidgetId; label: string; icon: React.ReactNode; hint: string }
   { id: 'qa', label: 'QA', icon: <Bug size={13} />, hint: '/qa & /browse' }
 ]
 
+const MIN_PANEL = 340
+const SIDEBAR = 264
+const MIN_TERMINAL = 520
+
 export function RightPanel({ session }: { session: Session }) {
   const tab = useStore((s) => s.rightTab)
   const setTab = useStore((s) => s.setRightTab)
   const artifacts = useStore((s) => s.artifacts[session.id])
   const [width, setWidth] = useState(() => Number(localStorage.getItem('rightWidth')) || 500)
   const dragging = useRef(false)
+  const [viewport, setViewport] = useState(window.innerWidth)
+
+  useEffect(() => {
+    const onResize = () => setViewport(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  // The terminal keeps at least MIN_TERMINAL px next to the sidebar, whatever width was saved
+  // earlier (possibly on a bigger window or monitor).
+  const maxWidth = Math.max(MIN_PANEL, viewport - SIDEBAR - MIN_TERMINAL)
+  const shown = Math.min(Math.max(width, MIN_PANEL), maxWidth)
 
   const onMove = useCallback((e: MouseEvent) => {
     if (!dragging.current) return
-    const w = Math.min(Math.max(window.innerWidth - e.clientX, 340), window.innerWidth - 560)
-    setWidth(w)
+    setWidth(Math.max(window.innerWidth - e.clientX, MIN_PANEL))
   }, [])
 
   useEffect(() => {
@@ -34,7 +49,7 @@ export function RightPanel({ session }: { session: Session }) {
       if (!dragging.current) return
       dragging.current = false
       document.body.style.cursor = ''
-      localStorage.setItem('rightWidth', String(width))
+      localStorage.setItem('rightWidth', String(shown))
     }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', up)
@@ -42,7 +57,7 @@ export function RightPanel({ session }: { session: Session }) {
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mouseup', up)
     }
-  }, [onMove, width])
+  }, [onMove, shown])
 
   const badge = (id: WidgetId) => {
     if (!artifacts) return null
@@ -54,7 +69,7 @@ export function RightPanel({ session }: { session: Session }) {
   }
 
   return (
-    <section className="relative flex shrink-0 flex-col border-l border-ink-800 bg-ink-900" style={{ width }}>
+    <section className="relative flex shrink-0 flex-col border-l border-ink-800 bg-ink-900" style={{ width: shown }}>
       <div
         className="absolute -left-1 top-0 z-10 h-full w-2 cursor-col-resize"
         onMouseDown={() => {

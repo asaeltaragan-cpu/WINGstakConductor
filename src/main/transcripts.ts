@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { EventEmitter } from 'node:events'
 import type { Session, TraceEvent } from '@shared/types'
 import { encodeClaudeProjectDir, windowsToWsl } from '@shared/paths'
-import { isTurnEnd, parseTranscriptLine } from '@shared/traceParser'
+import { turnEndId, parseTranscriptLine } from '@shared/traceParser'
 import { getSettings } from './settings'
 import { run } from './exec'
 
@@ -21,6 +21,8 @@ interface Tail {
   events: TraceEvent[]
   /** False until the first read: history replayed on attach must not fire turn-end notifications. */
   primed: boolean
+  /** Message id of the last turn end signalled, so a multi-line message fires once. */
+  lastEnd?: string
 }
 
 export interface TranscriptEvents {
@@ -132,7 +134,11 @@ export class TranscriptWatcher extends EventEmitter<TranscriptEvents> {
       for (const line of lines) {
         if (!line.trim()) continue
         out.push(...parseTranscriptLine(line, sessionId, this.nextId))
-        if (isTurnEnd(line)) ended = true
+        const end = turnEndId(line)
+        if (end && end !== tail.lastEnd) {
+          tail.lastEnd = end
+          ended = true
+        }
       }
       if (out.length) this.push(sessionId, tail, out)
       if (ended && tail.primed) this.emit('turnEnd', sessionId)

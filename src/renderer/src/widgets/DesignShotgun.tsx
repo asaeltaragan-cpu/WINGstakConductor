@@ -21,12 +21,18 @@ export function DesignShotgun({ session }: { session: Session }) {
     setFeedback(art?.feedback ?? '')
   }, [art?.round, art?.variants?.length, session.id])
 
+  /** Apply a change to the latest artifact (not this render's copy), so quick edits don't clobber each other. */
+  const update = (fn: (cur: DesignShotgunArtifact) => DesignShotgunArtifact) => {
+    const cur = useStore.getState().artifacts[session.id]?.designShotgun
+    if (cur) save(fn(cur))
+  }
+
   const save = (next: DesignShotgunArtifact) => {
     useStore.setState((s) => ({ artifacts: { ...s.artifacts, [session.id]: { ...(s.artifacts[session.id] ?? { qaScreenshots: [] }), designShotgun: next } } }))
     void attempt(() => window.api.artifacts.write(session.id, 'designShotgun', next))
   }
 
-  const rate = (v: DesignVariant, rating: number) => art && save({ ...art, variants: art.variants.map((x) => (x.id === v.id ? { ...x, rating } : x)) })
+  const rate = (v: DesignVariant, rating: number) => update((cur) => ({ ...cur, variants: cur.variants.map((x) => (x.id === v.id ? { ...x, rating } : x)) }))
 
   const generate = () => brief.trim() && void sendPrompt(session.id, designShotgunPrompt(brief, count), 'Design shotgun fired')
 
@@ -101,14 +107,15 @@ export function DesignShotgun({ session }: { session: Session }) {
               placeholder="What to keep, what to drop. e.g. B's typography with A's layout, less purple"
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
-              onBlur={() => art && feedback !== (art.feedback ?? '') && save({ ...art, feedback })}
+              onBlur={() => art && feedback !== (art.feedback ?? '') && update((cur) => ({ ...cur, feedback }))}
             />
             <div className="mt-2 flex justify-end">
               <button
                 className="btn-primary"
                 onClick={() => {
-                  save({ ...art, feedback })
-                  void sendPrompt(session.id, regeneratePrompt(art.variants, feedback, art.round ?? 1), 'Regenerating variants')
+                  update((cur) => ({ ...cur, feedback }))
+                  const cur = useStore.getState().artifacts[session.id]?.designShotgun ?? art
+                  void sendPrompt(session.id, regeneratePrompt(cur.variants, feedback, cur.round ?? 1), 'Regenerating variants')
                 }}
               >
                 <RefreshCw size={12} /> Regenerate

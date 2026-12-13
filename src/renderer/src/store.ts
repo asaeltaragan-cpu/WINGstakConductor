@@ -88,7 +88,13 @@ export function initStore(): void {
     const { activeId, sessions: before } = useStore.getState()
     for (const s of sessions) {
       const prev = before.find((b) => b.id === s.id)
-      if (s.status === 'starting' && prev && prev.status !== 'starting') terminals.restart(s.id)
+      if (s.status === 'starting' && prev?.status !== 'starting') {
+        terminals.restart(s.id)
+        // The process may have been started without a size (Play button, widget auto-start):
+        // match it to the visible terminal at once, or the TUI draws for the wrong width.
+        const size = terminals.fit(s.id)
+        if (size) void api.sessions.resize(s.id, size.cols, size.rows)
+      }
     }
     useStore.setState({ sessions })
     if (activeId && !sessions.some((s) => s.id === activeId)) useStore.getState().setActive(sessions[0]?.id ?? null)

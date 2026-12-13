@@ -98,7 +98,7 @@ function TraceCard({ t }: { t: TraceEvent }) {
       <button className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left" onClick={() => setOpen((o) => !o)}>
         {k.icon}
         <span className="text-[10.5px] font-semibold uppercase tracking-wide">{k.label}</span>
-        <span className="min-w-0 flex-1 truncate text-[12px] text-ink-200">{t.kind === 'thinking' || t.kind === 'message' || (t.kind === 'user' && t.title === 'Prompt') ? firstLine(t.body) : t.title}</span>
+        <span className="min-w-0 flex-1 truncate text-[12px] text-ink-200">{t.body && (t.kind === 'thinking' || t.kind === 'message' || (t.kind === 'user' && t.title === 'Prompt')) ? firstLine(t.body) : t.title}</span>
         <span className="shrink-0 text-[10px] text-ink-500">{time}</span>
       </button>
       {open && t.body && (

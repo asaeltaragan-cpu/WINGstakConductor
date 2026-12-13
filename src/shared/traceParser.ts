@@ -57,8 +57,10 @@ export function parseTranscriptLine(line: string, sessionId: string, seq: () => 
   if (row.type === 'assistant' && row.message) {
     const blocks: Block[] = Array.isArray(row.message.content) ? row.message.content : []
     for (const b of blocks) {
-      if (b.type === 'thinking' && b.thinking) push('thinking', 'Thinking', b.thinking)
-      else if (b.type === 'redacted_thinking') push('thinking', 'Thinking (redacted)', '')
+      // Recent Claude Code versions keep only the signature of a thinking block, not its text.
+      // Still record that the model reasoned at this point.
+      if (b.type === 'thinking') push('thinking', b.thinking ? 'Thinking' : 'Thought (content not recorded)', b.thinking ?? '')
+      else if (b.type === 'redacted_thinking') push('thinking', 'Thought (redacted)', '')
       else if (b.type === 'text' && b.text?.trim()) push('message', 'Response', b.text)
       else if (b.type === 'tool_use' && b.name)
         push('tool_call', summarizeToolInput(b.name, b.input), JSON.stringify(b.input ?? {}, null, 2), b.name)
@@ -85,13 +87,18 @@ export function parseTranscriptLine(line: string, sessionId: string, seq: () => 
   return out
 }
 
-/** True when a transcript line marks the end of an assistant turn. */
-export function isTurnEnd(line: string): boolean {
+/**
+ * If the line ends an assistant turn, the message id (else null). Claude Code writes each
+ * content block of one message as its own line, all carrying the same stop_reason, so callers
+ * dedupe on the id to signal a finished turn once.
+ */
+export function turnEndId(line: string): string | null {
   try {
     const row = JSON.parse(line)
-    return row?.type === 'assistant' && row?.message?.stop_reason === 'end_turn'
+    if (row?.type !== 'assistant' || row?.message?.stop_reason !== 'end_turn') return null
+    return String(row.message.id ?? row.uuid ?? 'turn')
   } catch {
-    return false
+    return null
   }
 }
 
