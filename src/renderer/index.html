@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>GStack Conductor</title>
+    <!-- No remote origins anywhere. conductor: serves worktree files (design variants, QA screenshots). -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: conductor:; frame-src conductor:; connect-src 'self' ws: conductor:; font-src 'self' data:"
+    />
+  </head>
+  <body class="bg-ink-950 text-ink-200 antialiased">
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
